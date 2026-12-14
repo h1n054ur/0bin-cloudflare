@@ -31,7 +31,7 @@
     "@tanstack/react-start": "^1.168.56",
     "drizzle-orm": "^0.45.2",
     "highlight.js": "^11.12.0",
-    "hono": "^4.13.8",
+    "hono": "^5.0.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "zod": "^4.6.5"
