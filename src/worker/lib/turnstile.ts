@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { bearerMatches } from "./auth";
 import { fail } from "./http";
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -27,7 +28,7 @@ async function verifyTurnstile(secret: string, token: string, ip: string | undef
  */
 export const turnstileCheck: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const secret = c.env.TURNSTILE_SECRET_KEY;
-  if (secret) {
+  if (secret && !(await bearerMatches(c, c.env.MCP_CREATE_TOKEN))) {
     const token = c.req.header("x-turnstile-token") ?? "";
     const ok =
       token.length > 0 &&

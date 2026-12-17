@@ -106,7 +106,15 @@ bun run deploy                                 # D1 migrations, build, wrangler 
 
 The admin API and page need `Authorization: Bearer <ADMIN_TOKEN>`; without the secret they do not exist. Running `open` on the public internet means content you cannot moderate (it is all encrypted), so prefer `token` unless you keep an eye on it.
 
-**Turnstile.** A bot check on create, on top of the per-IP limit. Put the widget's public site key in the `TURNSTILE_SITE_KEY` var in `wrangler.jsonc` (`""` means off) and set its secret with `bunx wrangler secret put TURNSTILE_SECRET_KEY`. With the secret set, every create must carry a valid token (403 otherwise); without it, create works as before. Only the create page's CSP allows `challenges.cloudflare.com`.
+**Turnstile.** Set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and store `TURNSTILE_SECRET_KEY` as a Worker secret. Browser submissions then need a valid challenge token. Only the create page allows scripts from `challenges.cloudflare.com`.
+
+## Local MCP server
+
+Run `bun install --frozen-lockfile` and configure your MCP client to launch `bun /absolute/path/to/scripts/mcp.ts` over stdio. Set `ZEROBIN_ORIGIN` to your HTTPS origin and `ZEROBIN_TOKEN_FILE` to the absolute path of a private file containing a separate random credential. Store the same value as the Worker secret `MCP_CREATE_TOKEN`.
+
+The `create` tool accepts `text` and optional `title`, `lang` and `expiry` (`1h`, `1d`, `1w`, `1m` or `never`). Links expire after one day by default. The tool encrypts locally and returns the full link. Anyone with that link can read the paste.
+
+The credential replaces the browser challenge and team key only for paste creation. The IP limit and `off` mode still apply. Remove the Worker secret to revoke access.
 
 ## Develop
 

@@ -14,7 +14,7 @@ const sha256 = (value: string) => crypto.subtle.digest("SHA-256", new TextEncode
  * True when the request carries `Authorization: Bearer <expected>`. Both sides are hashed first so the
  * comparison is constant-time over equal-length digests. An unset or empty `expected` never matches.
  */
-async function bearerMatches(c: Context, expected: string | undefined): Promise<boolean> {
+export async function bearerMatches(c: Context, expected: string | undefined): Promise<boolean> {
   const presented = /^Bearer\s+(\S+)\s*$/i.exec(c.req.header("authorization") ?? "")?.[1];
   if (!expected || !presented) return false;
   const [a, b] = await Promise.all([sha256(presented), sha256(expected)]);
@@ -27,7 +27,9 @@ const unauthorized = (c: Context) => fail(c, 401, "unauthorized", "Unauthorized"
 export const createGate: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const mode = CreateMode.parse(c.env.CREATE_MODE);
   if (mode === "off") return notFound(c);
-  if (mode === "token" && !(await bearerMatches(c, c.env.CREATE_TOKEN))) return unauthorized(c);
+  if (mode === "token" && !(await bearerMatches(c, c.env.CREATE_TOKEN))) {
+    if (c.req.method !== "POST" || !(await bearerMatches(c, c.env.MCP_CREATE_TOKEN))) return unauthorized(c);
+  }
   await next();
 };
 

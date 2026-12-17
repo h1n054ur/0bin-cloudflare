@@ -44,6 +44,25 @@ const expectRefused = async (res: Response) => {
 };
 
 describe("Turnstile on create", () => {
+  it("accepts only the dedicated credential in place of a browser challenge", async () => {
+    const vars = { TURNSTILE_SECRET_KEY: SECRET, MCP_CREATE_TOKEN: token(), CREATE_TOKEN: token() };
+    const headers = { "cf-connecting-ip": "203.0.113.81", authorization: `Bearer ${vars.MCP_CREATE_TOKEN}` };
+    await expectRefused(await post(vars, { ...headers, authorization: `Bearer ${vars.CREATE_TOKEN}` }));
+    await expectRefused(await post({ TURNSTILE_SECRET_KEY: SECRET }, headers));
+    expect((await post({ ...vars, CREATE_MODE: "off" }, headers)).status).toBe(404);
+    expect(
+      (await post({ ...vars, CREATE_LIMITER: { limit: async () => ({ success: false }) } }, headers)).status,
+    ).toBe(429);
+    expect((await post(vars, headers)).status).toBe(201);
+    expect((await post({ ...vars, CREATE_MODE: "token" }, headers)).status).toBe(201);
+    const stats = await worker.fetch(
+      new Request(`${ORIGIN}/api/stats`, { headers }),
+      { ...env, ...vars, CREATE_MODE: "token" },
+      createExecutionContext(),
+    );
+    expect(stats.status).toBe(401);
+  });
+
   it("is off without the secret: create works without a token and never calls siteverify", async () => {
     const calls = stubSiteverify(verdict(false));
     expect((await post({})).status).toBe(201);

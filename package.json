@@ -43,6 +43,7 @@
     "@cloudflare/workers-types": "^5.20260918.1",
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
+    "@modelcontextprotocol/sdk": "1",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-generator": "^1.167.38",
     "@types/node": "^26.6.1",
